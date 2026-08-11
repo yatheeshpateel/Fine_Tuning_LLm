@@ -1,0 +1,46 @@
+# ============================================================
+# QLoRA Config — All Hyperparameters in One Place
+# Project: Llama 3.2 1B Text-to-SQL Fine-tuning
+# ============================================================
+
+model:
+  name: "unsloth/Llama-3.2-1B-Instruct"   # Model to fine-tune
+  max_seq_length: 2048                      # Max tokens per sample
+
+lora:
+  rank: 16              # LoRA rank — higher = more capacity, more VRAM
+  alpha: 16             # Scaling factor (usually same as rank)
+  dropout: 0.0          # No dropout for efficiency
+  target_modules:       # Which attention layers get LoRA adapters
+    - q_proj            # Query projection
+    - k_proj            # Key projection
+    - v_proj            # Value projection
+    - o_proj            # Output projection
+    - gate_proj         # FFN gate
+    - up_proj           # FFN up
+    - down_proj         # FFN down
+
+training:
+  batch_size: 2                    # Samples per GPU step
+  gradient_accumulation_steps: 4   # Effective batch = 2 x 4 = 8
+  max_steps: 200                   # Total training steps
+  learning_rate: 0.0002            # 2e-4
+  warmup_steps: 10                 # Gradual LR warmup
+  optimizer: "adamw_8bit"          # Memory-efficient optimizer
+  lr_scheduler: "linear"           # Learning rate schedule
+  logging_steps: 10                # Log every N steps
+  save_steps: 100                  # Save checkpoint every N steps
+
+quantization:
+  load_in_4bit: true               # QLoRA 4-bit loading
+  bnb_4bit_compute_dtype: "float16"
+  bnb_4bit_quant_type: "nf4"      # NormalFloat4 quantization
+
+dataset:
+  name: "gretelai/synthetic_text_to_sql"
+  split: "train"
+  num_samples: 5000                # How many samples to train on
+
+output:
+  dir: "./outputs"                 # Where to save model
+  hub_model_id: "yatheeshpateel/llama-3.2-1b-text-to-sql"
