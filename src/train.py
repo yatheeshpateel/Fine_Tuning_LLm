@@ -42,8 +42,12 @@ def load_model_4bit(model_name):
         device_map="auto",                        # Auto-assign to GPU
     )
 
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    tokenizer.pad_token = tokenizer.eos_token   # Required for training
+    tokenizer = AutoTokenizer.from_pretrained(model_name) # downloads the specific tokenizer which used in the model training. 
+    tokenizer.pad_token = tokenizer.eos_token
+    # Required for training setting the filler character 
+    # when we are training in a batch of multiple sentances , all sentances in that batch must be exact same length 
+    # if one sentances is small and another one is big , the computer add filler character to the shorter one to make them equal.
+    # here,eos_token is the filler character.
 
     print(f"GPU Memory after loading: {torch.cuda.mem_get_info()[0]/1e9:.1f} GB free")
     return model, tokenizer
@@ -83,13 +87,13 @@ def train(model, tokenizer, dataset):
     training_args = SFTConfig(
         output_dir=OUTPUT_DIR,
         max_steps=MAX_STEPS,
-        per_device_train_batch_size=2,
-        gradient_accumulation_steps=4,
-        learning_rate=2e-4,
+        per_device_train_batch_size=2,  #it takes 2 sample inputs from datasets 
+        gradient_accumulation_steps=4, #every 8 sample it will update the A and B 
+        learning_rate=2e-4, # 0.0002
         warmup_steps=10,
         logging_steps=10,
-        save_steps=100,
-        optim="adamw_8bit",
+        save_steps=100, # save the model every 100 steps
+        optim="adamw_8bit", # algorithm used for optimization
         dataset_text_field="text",
         max_seq_length=2048,
         fp16=True,
